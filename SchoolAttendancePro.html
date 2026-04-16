@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0"/>
+<title>School Attendance Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lato:wght@300;400;600;700&display=swap');
+:root{
+  --g1:#0f2818;--g2:#1e4d30;--g3:#2d6b44;--gold:#e8b84b;--gold2:#f5d37a;
+  --cream:#f5f0e8;--red:#8b1a1a;--amber:#7a4f00;--blue:#0f2a52;
+  --white:#fff;--border:#d4c9b5;--text:#1a1208;--muted:#7a6a52;
+  --shadow:0 4px 20px rgba(0,0,0,0.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Lato',sans-serif;background:var(--cream);color:var(--text);min-height:100vh;font-size:14px;}
+
+/* LOGIN */
+#loginScreen{position:fixed;inset:0;background:linear-gradient(135deg,var(--g1),var(--g2),var(--g1));display:flex;align-items:center;justify-content:center;z-index:9999;}
+.login-box{background:#fff;border-radius:20px;padding:40px 36px;width:340px;box-shadow:0 20px 60px rgba(0,0,0,0.4);text-align:center;}
+.login-logo{font-size:48px;margin-bottom:8px;}
+.login-title{font-family:'Cinzel',serif;font-size:20px;color:var(--g1);margin-bottom:4px;}
+.login-sub{font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:28px;}
+.login-input{width:100%;padding:11px 14px;border-radius:10px;border:1.5px solid var(--border);font-size:14px;font-family:'Lato',sans-serif;margin-bottom:12px;background:#faf8f4;}
+.login-btn{width:100%;padding:12px;background:var(--g2);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Lato',sans-serif;margin-top:4px;}
+.login-btn:hover{background:var(--g3);}
+.login-err{color:var(--red);font-size:12px;margin-top:8px;}
+
+/* HEADER */
+.header{background:linear-gradient(135deg,var(--g1) 0%,var(--g2) 55%,var(--g1) 100%);padding:14px 18px 0;position:sticky;top:0;z-index:100;box-shadow:0 4px 20px rgba(0,0,0,0.3);}
+.header-top{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.logo-circle{width:42px;height:42px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.app-title{font-family:'Cinzel',serif;font-size:17px;color:var(--gold);}
+.app-sub{font-size:9px;color:var(--gold2);letter-spacing:2px;text-transform:uppercase;margin-top:2px;}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.header-date{background:rgba(255,255,255,0.1);padding:5px 10px;border-radius:16px;color:var(--gold);font-size:10px;}
+.logout-btn{background:rgba(255,255,255,0.15);border:none;color:#fff;padding:5px 10px;border-radius:16px;cursor:pointer;font-size:11px;font-family:'Lato',sans-serif;}
+.autosave-badge{background:rgba(46,180,80,0.2);border:1px solid rgba(46,180,80,0.4);color:#6effa0;padding:3px 8px;border-radius:10px;font-size:10px;}
+
+/* NAV TABS */
+.nav-tabs{display:flex;gap:3px;overflow-x:auto;scrollbar-width:none;padding-bottom:0;}
+.nav-tabs::-webkit-scrollbar{display:none;}
+.nav-tab{padding:8px 13px;border-radius:8px 8px 0 0;border:none;cursor:pointer;font-size:11px;font-weight:700;white-space:nowrap;transition:all 0.2s;background:rgba(255,255,255,0.1);color:#c8e6d0;font-family:'Lato',sans-serif;}
+.nav-tab.active{background:var(--cream);color:var(--g1);}
+
+/* CONTENT */
+.content{padding:18px 15px;max-width:1200px;margin:0 auto;}
+
+/* SEARCH BAR */
+.search-bar{display:flex;gap:10px;margin-bottom:16px;align-items:center;}
+.search-input{flex:1;padding:9px 14px;border-radius:10px;border:1.5px solid var(--border);font-size:13px;font-family:'Lato',sans-serif;background:#fff;}
+.search-results{background:#fff;border-radius:12px;box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:16px;overflow:hidden;display:none;}
+.search-result-item{padding:11px 16px;border-bottom:1px solid #f0ebe3;cursor:pointer;transition:background 0.1s;}
+.search-result-item:hover{background:#f5f0e8;}
+
+/* CARDS */
+.card{background:#fff;border-radius:14px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:16px;border:1px solid var(--border);}
+.card-hdr{padding:11px 16px;font-weight:700;font-size:12px;color:#fff;display:flex;align-items:center;justify-content:space-between;}
+.card-body{padding:16px;}
+
+/* STAT GRID */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:11px;margin-bottom:18px;}
+.stat-card{background:#fff;border-radius:12px;padding:13px 14px;box-shadow:var(--shadow);border:1px solid var(--border);}
+.stat-icon{font-size:20px;margin-bottom:4px;}
+.stat-val{font-size:24px;font-weight:700;font-family:'Cinzel',serif;}
+.stat-lbl{font-size:9px;color:var(--muted);margin-top:2px;letter-spacing:0.5px;text-transform:uppercase;}
+
+/* FILTERS */
+.filters{background:#fff;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow);display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;border:1px solid var(--border);}
+.fg label{display:block;font-size:9px;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:1px;font-weight:700;}
+.fg select,.fg input[type=date],.fg input[type=text]{padding:8px 11px;border-radius:8px;border:1.5px solid var(--border);font-size:13px;background:#faf8f4;font-family:'Lato',sans-serif;color:var(--text);}
+
+/* BUTTONS */
+.btn{padding:8px 18px;border-radius:9px;border:none;cursor:pointer;font-weight:700;font-size:12px;font-family:'Lato',sans-serif;transition:all 0.2s;}
+.btn-green{background:var(--g2);color:#fff;}
+.btn-green:hover{background:var(--g3);}
+.btn-gold{background:var(--gold);color:var(--g1);}
+.btn-red{background:var(--red);color:#fff;}
+.btn-blue{background:var(--blue);color:#fff;}
+.btn-sm{padding:5px 11px;font-size:11px;border-radius:7px;}
+.btn-ghost{background:rgba(0,0,0,0.06);color:var(--text);}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{padding:8px 11px;text-align:left;font-size:9px;color:var(--muted);letter-spacing:0.5px;font-weight:700;background:#f5f0e8;text-transform:uppercase;}
+td{padding:8px 11px;border-bottom:1px solid #f0ebe3;}
+tr:hover td{background:#faf8f4;}
+.badge{padding:3px 9px;border-radius:10px;font-size:10px;font-weight:700;display:inline-block;}
+
+/* ATT BTNS */
+.att-btn{padding:4px 9px;border-radius:14px;border:none;cursor:pointer;font-size:10px;font-weight:700;font-family:'Lato',sans-serif;background:#eee;color:#888;transition:all 0.15s;}
+.att-btn.ap{background:#1a6b2a;color:#fff;}
+.att-btn.aa{background:var(--red);color:#fff;}
+.att-btn.al{background:var(--amber);color:#fff;}
+
+/* STUDENT ROW */
+.s-row{display:flex;align-items:center;padding:9px 14px;border-bottom:1px solid #f5f0e8;gap:9px;}
+.s-row:nth-child(even){background:#faf8f4;}
+.avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.s-name{font-weight:600;font-size:13px;}
+.s-meta{font-size:10px;color:var(--muted);}
+.s-btns{display:flex;gap:4px;margin-left:auto;flex-shrink:0;}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px;}
+.modal{background:#fff;border-radius:16px;padding:24px;width:100%;max-width:400px;box-shadow:0 12px 50px rgba(0,0,0,0.3);max-height:90vh;overflow-y:auto;}
+.modal h3{font-family:'Cinzel',serif;font-size:17px;margin-bottom:16px;color:var(--g1);}
+.modal-input{width:100%;padding:9px 12px;border-radius:8px;border:1.5px solid var(--border);font-size:13px;font-family:'Lato',sans-serif;margin-bottom:10px;background:#faf8f4;}
+.modal-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:3px;display:block;}
+.modal-btns{display:flex;gap:9px;margin-top:14px;}
+.modal-btns button{flex:1;padding:10px;border:none;border-radius:9px;font-weight:700;cursor:pointer;font-family:'Lato',sans-serif;font-size:13px;}
+
+/* ALERT */
+.alert{border-radius:11px;padding:12px 16px;margin-bottom:13px;font-size:12px;}
+.alert-warn{background:#fffbea;border:1.5px solid #e8c800;color:#7a5a00;}
+.alert-danger{background:#fff0f0;border:1.5px solid #e88;color:#8b2020;}
+.alert-info{background:#f0f4ff;border:1.5px solid #b0c4f8;color:#1a3a7a;}
+
+/* TAG */
+.tag{display:inline-block;padding:3px 10px;border-radius:14px;margin:2px;font-size:11px;font-weight:600;}
+
+/* STAT BAR */
+.sbar{display:flex;gap:9px;margin-bottom:13px;flex-wrap:wrap;}
+.sbar-item{background:#fff;border-radius:9px;padding:9px 14px;text-align:center;flex:1;min-width:65px;box-shadow:var(--shadow);border:1px solid var(--border);}
+.sbar-val{font-size:18px;font-weight:700;font-family:'Cinzel',serif;}
+.sbar-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;}
+
+/* SECTION PILL */
+.sec-pill{display:inline-flex;align-items:center;gap:5px;background:#e8f5ee;color:var(--g2);padding:4px 10px;border-radius:16px;font-size:11px;font-weight:700;margin:3px;}
+.sec-pill button{background:none;border:none;cursor:pointer;color:var(--red);font-size:13px;line-height:1;}
+
+/* PROGRESS BAR */
+.prog-bar{height:6px;background:#e8e0d0;border-radius:3px;overflow:hidden;margin-top:4px;}
+.prog-fill{height:100%;border-radius:3px;transition:width 0.3s;}
+
+/* PERIOD TABS */
+.period-tabs{display:flex;gap:6px;margin-bottom:14px;}
+.period-tab{padding:6px 14px;border-radius:16px;border:1.5px solid var(--border);cursor:pointer;font-size:11px;font-weight:700;background:#fff;color:var(--muted);font-family:'Lato',sans-serif;}
+.period-tab.active{background:var(--g2);color:#fff;border-color:var(--g2);}
+
+/* ARCHIVE */
+.archive-item{display:flex;align-items:center;padding:11px 16px;border-bottom:1px solid #f0ebe3;cursor:pointer;transition:background 0.15s;}
+.archive-item:hover{background:#f5f0e8;}
+
+@media(max-width:500px){
+  .header-date{display:none;}
+  .stat-grid{grid-template-columns:repeat(2,1fr);}
+  .filters{flex-direction:column;}
+  .fg select,.fg input{width:100%;}
+  .s-meta{display:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">🏫</div>
+    <div class="login-title">School Attendance Pro</div>
+    <div class="login-sub">Secure Access Required</div>
+    <input class="login-input" type="text" id="loginUser" placeholder="Username" autocomplete="off"/>
+    <input class="login-input" type="password" id="loginPass" placeholder="Password"/>
+    <div style="font-size:10px;color:var(--muted);margin-bottom:10px;text-align:left;">
+      Default: <strong>admin</strong> / <strong>school123</strong>
+    </div>
+    <button class="login-btn" onclick="doLogin()">🔐 Login</button>
+    <div class="login-err" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- MAIN APP (hidden until login) -->
+<div id="mainApp" style="display:none">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo-circle">🏫</div>
+    <div>
+      <div class="app-title">School Attendance Pro</div>
+      <div class="app-sub">Home Schooling • Primary • Elementary</div>
+    </div>
+    <div class="header-right">
+      <span class="autosave-badge" id="autosaveBadge">💾 Saved</span>
+      <span class="header-date" id="headerDate"></span>
+      <button class="logout-btn" onclick="doLogout()">⎋ Logout</button>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showTab('dashboard')">📊 Dashboard</button>
+    <button class="nav-tab" onclick="showTab('attendance')">✅ Attendance</button>
+    <button class="nav-tab" onclick="showTab('headcount')">👥 Headcount</button>
+    <button class="nav-tab" onclick="showTab('students')">🎓 Students</button>
+    <button class="nav-tab" onclick="showTab('reports')">📈 Reports</button>
+    <button class="nav-tab" onclick="showTab('habitual')">⚠️ Habitual</button>
+    <button class="nav-tab" onclick="showTab('threeday')">🔴 3-Day Alert</button>
+    <button class="nav-tab" onclick="showTab('leaves')">📋 Leaves</button>
+    <button class="nav-tab" onclick="showTab('archive')">🗄️ Archive</button>
+    <button class="nav-tab" onclick="showTab('settings')">⚙️ Settings</button>
+  </div>
+</div>
+
+<!-- GLOBAL SEARCH -->
+<div style="padding:12px 15px 0;max-width:1200px;margin:0 auto;">
+  <div class="search-bar">
+    <input class="search-input" id="globalSearch" placeholder="🔍 Search student by name, class, section, phone..." oninput="doSearch(this.value)"/>
+    <button class="btn btn-ghost btn-sm" onclick="clearSearch()">✕ Clear</button>
+  </div>
+  <div class="search-results" id="searchResults"></div>
+</div>
+
+<div class="content">
+  <div id="tab-dashboard"></div>
+  <div id="tab-attendance" style="display:none"></div>
+  <div id="tab-headcount" style="display:none"></div>
+  <div id="tab-students" style="display:none"></div>
+  <div id="tab-reports" style="display:none"></div>
+  <div id="tab-habitual" style="display:none"></div>
+  <div id="tab-threeday" style="display:none"></div>
+  <div id="tab-leaves" style="display:none"></div>
+  <div id="tab-archive" style="display:none"></div>
+  <div id="tab-settings" style="display:none"></div>
+</div>
+</div>
+
+<!-- MODALS -->
+<div class="overlay" id="modalLeave" style="display:none">
+  <div class="modal">
+    <h3>📋 Mark On Leave</h3>
+    <div id="leaveStudentInfo" style="font-size:12px;color:var(--muted);margin-bottom:12px;"></div>
+    <label class="modal-label">Leave Reason (optional)</label>
+    <textarea class="modal-input" id="leaveNoteInput" rows="3" placeholder="Enter reason..."></textarea>
+    <div class="modal-btns">
+      <button onclick="confirmLeave()" style="background:var(--amber);color:#fff;">Confirm Leave</button>
+      <button onclick="closeModal('modalLeave')" style="background:#eee;color:#333;">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modalStudent" style="display:none">
+  <div class="modal">
+    <h3 id="studentModalTitle">Add Student</h3>
+    <label class="modal-label">Full Name *</label>
+    <input class="modal-input" id="sName" placeholder="Student full name"/>
+    <label class="modal-label">Gender *</label>
+    <select class="modal-input" id="sGender"><option value="Boy">Boy</option><option value="Girl">Girl</option></select>
+    <label class="modal-label">Level *</label>
+    <select class="modal-input" id="sLevel" onchange="updateClassOpts()">
+      <option>Home Schooling</option><option>Primary</option><option>Elementary</option>
+    </select>
+    <label class="modal-label">Class *</label>
+    <select class="modal-input" id="sClass"></select>
+    <label class="modal-label">Section *</label>
+    <select class="modal-input" id="sSection"></select>
+    <label class="modal-label">Father's Name</label>
+    <input class="modal-input" id="sFather" placeholder="Father's name (optional)"/>
+    <label class="modal-label">Mobile Number (optional)</label>
+    <input class="modal-input" id="sMobile" placeholder="e.g. 0300-1234567" type="tel"/>
+    <label class="modal-label">Address (optional)</label>
+    <input class="modal-input" id="sAddress" placeholder="Home address"/>
+    <div class="modal-btns">
+      <button onclick="saveStudent()" style="background:var(--g2);color:#fff;">💾 Save</button>
+      <button onclick="closeModal('modalStudent')" style="background:#eee;color:#333;">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modalSection" style="display:none">
+  <div class="modal">
+    <h3>Manage Sections</h3>
+    <div id="sectionModalBody"></div>
+    <div style="margin-top:14px;display:flex;gap:8px;">
+      <input class="modal-input" id="newSectionName" placeholder="New section name (e.g. E)" style="flex:1;margin:0"/>
+      <button class="btn btn-green" onclick="addSection()">+ Add</button>
+    </div>
+    <div class="modal-btns"><button onclick="closeModal('modalSection')" style="background:#eee;color:#333;flex:1;">Close</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="modalConfirm" style="display:none">
+  <div class="modal" style="max-width:320px;text-align:center;">
+    <div style="font-size:36px;margin-bottom:12px;" id="confirmIcon">⚠️</div>
+    <h3 id="confirmTitle">Confirm</h3>
+    <p id="confirmMsg" style="font-size:13px;color:var(--muted);margin:10px 0 18px;"></p>
+    <div class="modal-btns">
+      <button id="confirmOkBtn" style="background:var(--red);color:#fff;" onclick="confirmOk()">Confirm</button>
+      <button onclick="closeModal('modalConfirm')" style="background:#eee;color:#333;">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// CONSTANTS & DATA STRUCTURES
+// ══════════════════════════════════════════════════════════
+const LEVEL_CLASSES = {
+  'Home Schooling': ['Nursery','Prep','1','2'],
+  'Primary': ['3','4','5'],
+  'Elementary': ['6','7','8','9','10']
+};
+const LEVELS = Object.keys(LEVEL_CLASSES);
+const LEVEL_COLORS = {'Home Schooling':'#0f4a7a','Primary':'#1e4d30','Elementary':'#5a1a6b'};
+
+const DEFAULT_USERS = [{username:'admin',password:'school123',role:'admin'},{username:'staff',password:'staff456',role:'staff'}];
+
+// ── LOAD or INIT STATE ──
+let APP = loadState();
+let currentUser = null;
+let activeTab = 'dashboard';
+let leaveTarget = null;
+let studentEditId = null;
+let confirmCallback = null;
+let autoSaveTimer = null;
+let selDate = todayStr();
+let selLevel = 'Primary';
+let selClass = '3';
+let selSection = 'A';
+let reportPeriod = 'weekly';
+
+function defaultState(){
+  return {
+    users: DEFAULT_USERS,
+    sections: ['A','B','C','D'],
+    students: {},
+    records: {},
+    emailBackup: '',
+    schoolName: 'My School',
+    version: 2
+  };
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem('sams_v2');
+    if(raw){ const p=JSON.parse(raw); if(p.version===2) return p; }
+  }catch(e){}
+  const s = defaultState();
+  seedDemoData(s);
+  return s;
+}
+
+function saveState(){
+  try{
+    localStorage.setItem('sams_v2', JSON.stringify(APP));
+    showAutosaveBadge('💾 Saved');
+  }catch(e){ showAutosaveBadge('⚠️ Error'); }
+}
+
+function showAutosaveBadge(msg){
+  const b = document.getElementById('autosaveBadge');
+  if(b){ b.textContent=msg; b.style.opacity=1; setTimeout(()=>b.style.opacity=0.5,2000); }
+}
+
+// ── SEED DEMO DATA ──
+function seedDemoData(s){
+  const MN=['Ali','Usman','Hamza','Omar','Bilal','Saad','Zaid','Umer','Hassan','Raza','Farhan','Tariq'];
+  const FN=['Fatima','Ayesha','Zainab','Sara','Maryam','Hina','Noor','Sana','Rabia','Amna','Kiran','Lubna'];
+  const MS=['Khan','Ahmed','Shah','Malik','Raza','Qureshi'];
+  const FS=['Bibi','Begum','Khatoon','Akhtar','Naz','Bano'];
+  let id=1;
+  ['Home Schooling','Primary','Elementary'].forEach(level=>{
+    LEVEL_CLASSES[level].forEach(cls=>{
+      ['A','B'].forEach(sec=>{
+        const key=ckey(cls,sec);
+        s.students[key]=[];
+        const cnt=level==='Home Schooling'?10:level==='Primary'?16:14;
+        for(let i=0;i<cnt;i++){
+          const isBoy=i%2===0;
+          s.students[key].push({
+            id:id++,
+            name:isBoy?MN[i%12]+' '+MS[i%6]:FN[i%12]+' '+FS[i%6],
+            gender:isBoy?'Boy':'Girl',
+            class:cls,section:sec,level,
+            father:isBoy?'Mr. '+MS[i%6]:MN[i%12]+' '+MS[i%6],
+            mobile: i%3===0 ? '0300-'+String(1000000+id*7).slice(0,7) : '',
+            address:''
+          });
+        }
+      });
+    });
+  });
+  // Generate 20 days of records
+  for(let d=19;d>=0;d--){
+    const dt=new Date(); dt.setDate(dt.getDate()-d);
+    const date=dt.toISOString().split('T')[0];
+    s.records[date]={};
+    Object.keys(s.students).forEach(key=>{
+      s.records[date][key]=s.students[key].map(st=>({
+        studentId:st.id,
+        status:Math.random()>0.1?'present':'absent',
+        leaveNote:''
+      }));
+    });
+  }
+  // Seed habitual absentees
+  const dates=Object.keys(s.records).sort();
+  Object.keys(s.students).forEach(key=>{
+    const sts=s.students[key];
+    if(sts.length>2){
+      dates.forEach(d=>{
+        if(s.records[d]&&s.records[d][key]){
+          s.records[d][key][0].status=Math.random()>0.38?'absent':'present';
+          s.records[d][key][1].status=Math.random()>0.55?'absent':'present';
+        }
+      });
+    }
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════
+function todayStr(){ return new Date().toISOString().split('T')[0]; }
+function ckey(cls,sec){ return cls+'__'+sec; }
+function fmtDate(d){ return new Date(d).toLocaleDateString('en-PK',{day:'numeric',month:'short',year:'numeric'}); }
+function addDays(date,n){ const d=new Date(date); d.setDate(d.getDate()+n); return d.toISOString().split('T')[0]; }
+function subDays(date,n){ return addDays(date,-n); }
+
+function allStudents(){
+  const all=[];
+  Object.keys(APP.students).forEach(key=>APP.students[key].forEach(s=>all.push({...s,key})));
+  return all;
+}
+
+function ensureRecord(date,key){
+  if(!APP.records[date]) APP.records[date]={};
+  if(!APP.records[date][key]){
+    APP.records[date][key]=(APP.students[key]||[]).map(s=>({studentId:s.id,status:'present',leaveNote:''}));
+  }
+}
+
+function getRecord(date,key){
+  ensureRecord(date,key);
+  return APP.records[date][key]||[];
+}
+
+function levelOf(cls){
+  for(const [l,cs] of Object.entries(LEVEL_CLASSES)){ if(cs.includes(cls)) return l; }
+  return '';
+}
+
+function getSortedDates(n=null){
+  const ds=Object.keys(APP.records).sort();
+  return n?ds.slice(-n):ds;
+}
+
+// ══════════════════════════════════════════════════════════
+// LOGIN / LOGOUT
+// ══════════════════════════════════════════════════════════
+function doLogin(){
+  const u=document.getElementById('loginUser').value.trim();
+  const p=document.getElementById('loginPass').value;
+  const found=APP.users.find(x=>x.username===u&&x.password===p);
+  if(found){
+    currentUser=found;
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('mainApp').style.display='block';
+    document.getElementById('headerDate').textContent='📅 '+new Date().toLocaleDateString('en-PK',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+    startAutoSave();
+    render();
+  } else {
+    document.getElementById('loginErr').textContent='❌ Invalid username or password.';
+  }
+}
+
+function doLogout(){
+  saveState();
+  currentUser=null;
+  clearInterval(autoSaveTimer);
+  document.getElementById('mainApp').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPass').value='';
+  document.getElementById('loginErr').textContent='';
+}
+
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&document.getElementById('loginScreen').style.display!=='none') doLogin(); });
+
+// ══════════════════════════════════════════════════════════
+// AUTO SAVE (every 30 seconds)
+// ══════════════════════════════════════════════════════════
+function startAutoSave(){
+  clearInterval(autoSaveTimer);
+  autoSaveTimer=setInterval(()=>{ saveState(); showAutosaveBadge('💾 Auto-saved'); },30000);
+}
+
+// ══════════════════════════════════════════════════════════
+// TAB SWITCHING
+// ══════════════════════════════════════════════════════════
+function showTab(tab){
+  activeTab=tab;
+  document.querySelectorAll('.nav-tab').forEach(b=>b.classList.remove('active'));
+  const tabs=['dashboard','attendance','headcount','students','reports','habitual','threeday','leaves','archive','settings'];
+  const idx=tabs.indexOf(tab);
+  document.querySelectorAll('.nav-tab')[idx]?.classList.add('active');
+  tabs.forEach(t=>{ const el=document.getElementById('tab-'+t); if(el) el.style.display=t===tab?'':'none'; });
+  render();
+}
+
+function render(){
+  const map={
+    dashboard:renderDashboard, attendance:renderAttendance,
+    headcount:renderHeadcount, students:renderStudents,
+    reports:renderReports, habitual:renderHabitual,
+    threeday:renderThreeDay, leaves:renderLeaves,
+    archive:renderArchive, settings:renderSettings
+  };
+  if(map[activeTab]) map[activeTab]();
+}
+
+// ══════════════════════════════════════════════════════════
+// SEARCH
+// ══════════════════════════════════════════════════════════
+function doSearch(q){
+  const box=document.getElementById('searchResults');
+  if(!q||q.length<2){ box.style.display='none'; return; }
+  const lq=q.toLowerCase();
+  const results=allStudents().filter(s=>
+    s.name.toLowerCase().includes(lq)||
+    s.class.toLowerCase().includes(lq)||
+    s.section.toLowerCase().includes(lq)||
+    (s.mobile&&s.mobile.includes(q))||
+    (s.father&&s.father.toLowerCase().includes(lq))
+  ).slice(0,10);
+  if(results.length===0){ box.style.display='none'; return; }
+  box.style.display='block';
+  box.innerHTML=results.map(s=>`
+    <div class="search-result-item" onclick="goToStudent(${s.id})">
+      <strong>${s.gender==='Boy'?'👦':'👧'} ${s.name}</strong>
+      <span style="font-size:11px;color:var(--muted);margin-left:10px">Class ${s.class}${s.section} • ${s.level}${s.mobile?' • 📞 '+s.mobile:''}</span>
+    </div>`).join('');
+}
+
+function clearSearch(){
+  document.getElementById('globalSearch').value='';
+  document.getElementById('searchResults').style.display='none';
+}
+
+function goToStudent(id){
+  clearSearch();
+  showTab('students');
+  setTimeout(()=>{
+    const el=document.getElementById('srow-'+id);
+    if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); el.style.background='#fff3cd'; setTimeout(()=>el.style.background='',2000); }
+  },300);
+}
+
+// ══════════════════════════════════════════════════════════
+// STATS HELPERS
+// ══════════════════════════════════════════════════════════
+function headcountForDate(date){
+  const result=[];
+  LEVELS.forEach(level=>{
+    LEVEL_CLASSES[level].forEach(cls=>{
+      APP.sections.forEach(sec=>{
+        const key=ckey(cls,sec);
+        const sts=APP.students[key]||[];
+        if(sts.length===0) return;
+        const recs=getRecord(date,key);
+        const recMap={}; recs.forEach(r=>recMap[r.studentId]=r);
+        const present=sts.filter(s=>recMap[s.id]?.status==='present');
+        const onLeave=sts.filter(s=>recMap[s.id]?.status==='leave');
+        const boys=present.filter(s=>s.gender==='Boy').length;
+        const girls=present.filter(s=>s.gender==='Girl').length;
+        const absentTotal=sts.length-present.length; // leave counted as absent
+        result.push({level,cls,sec,total:sts.length,boys,girls,present:present.length,onLeave:onLeave.length,absent:absentTotal});
+      });
+    });
+  });
+  return result;
+}
+
+function habitualAbsenteesList(days=15){
+  const dates=getSortedDates(days);
+  const result=[];
+  Object.keys(APP.students).forEach(key=>{
+    APP.students[key].forEach(s=>{
+      let cnt=0;
+      dates.forEach(d=>{
+        const recs=APP.records[d]&&APP.records[d][key];
+        const r=recs&&recs.find(x=>x.studentId===s.id);
+        if(r&&(r.status==='absent'||r.status==='leave')) cnt++;
+      });
+      const pct=Math.round((cnt/dates.length)*100);
+      if(pct>=30) result.push({...s,absentCount:cnt,total:dates.length,pct,key});
+    });
+  });
+  return result.sort((a,b)=>b.pct-a.pct);
+}
+
+function threeDayAbsentList(){
+  const dates=getSortedDates(3);
+  if(dates.length<3) return [];
+  const result=[];
+  Object.keys(APP.students).forEach(key=>{
+    APP.students[key].forEach(s=>{
+      const allAbs=dates.every(d=>{
+        const recs=APP.records[d]&&APP.records[d][key];
+        const r=recs&&recs.find(x=>x.studentId===s.id);
+        return r&&(r.status==='absent'||r.status==='leave');
+      });
+      if(allAbs) result.push({...s,key});
+    });
+  });
+  return result;
+}
+
+function monthlyLeavesList(){
+  const result={};
+  Object.keys(APP.records).forEach(date=>{
+    const month=date.slice(0,7);
+    Object.keys(APP.students).forEach(key=>{
+      APP.students[key].forEach(s=>{
+        const recs=APP.records[date]&&APP.records[date][key];
+        const r=recs&&recs.find(x=>x.studentId===s.id);
+        if(r&&r.status==='leave'){
+          const mk=month+'||'+key;
+          if(!result[mk]) result[mk]={month,key,count:0,studs:[]};
+          result[mk].count++;
+          if(!result[mk].studs.find(x=>x.id===s.id)) result[mk].studs.push(s);
+        }
+      });
+    });
+  });
+  return Object.values(result).sort((a,b)=>b.month.localeCompare(a.month));
+}
+
+// ══════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════
+function renderDashboard(){
+  const hc=headcountForDate(selDate);
+  const tot=hc.reduce((a,b)=>a+b.total,0);
+  const pres=hc.reduce((a,b)=>a+b.present,0);
+  const abs=hc.reduce((a,b)=>a+b.absent,0);
+  const boys=hc.reduce((a,b)=>a+b.boys,0);
+  const girls=hc.reduce((a,b)=>a+b.girls,0);
+  const leave=hc.reduce((a,b)=>a+b.onLeave,0);
+  const hab=habitualAbsenteesList();
+  const three=threeDayAbsentList();
+  const pct=tot?Math.round((pres/tot)*100):0;
+
+  const stats=[
+    {l:'Total Students',v:tot,icon:'🎓',c:'#1e4d30'},
+    {l:'Present',v:pres,icon:'✅',c:'#1a6b2a'},
+    {l:'Absent (incl. leave)',v:abs,icon:'❌',c:var_red()},
+    {l:'Boys Present',v:boys,icon:'👦',c:'#0f2a52'},
+    {l:'Girls Present',v:girls,icon:'👧',c:'#5a0a4a'},
+    {l:'On Leave',v:leave,icon:'📋',c:'#7a4f00'},
+    {l:'Habitual Absentees',v:hab.length,icon:'⚠️',c:'#7a4f00'},
+    {l:'3-Day Alert',v:three.length,icon:'🔴',c:var_red()},
+    {l:'Attendance %',v:pct+'%',icon:'📊',c:'#1e4d30'},
+  ];
+
+  let html=`
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+    <div style="font-family:'Cinzel',serif;font-size:18px;color:var(--g1);">${APP.schoolName}</div>
+    <div style="font-size:11px;color:var(--muted);">Daily Summary</div>
+    <input type="date" value="${selDate}" max="${todayStr()}" onchange="selDate=this.value;render()" style="margin-left:auto;padding:7px 11px;border-radius:8px;border:1.5px solid var(--border);font-size:12px;background:#fff;"/>
+  </div>
+  <div class="stat-grid">`;
+  stats.forEach(s=>`<div class="stat-card" style="border-left:4px solid ${s.c}"><div class="stat-icon">${s.icon}</div><div class="stat-val" style="color:${s.c}">${s.v}</div><div class="stat-lbl">${s.l}</div><div class="prog-bar"><div class="prog-fill" style="width:${s.icon==='📊'?pct:Math.min(100,Math.round((typeof s.v==='number'?s.v:0)/Math.max(tot,1)*100))}%;background:${s.c}"></div></div></div>`.split('').forEach(c=>html+=c));
+  html+=`</div>`;
+
+  if(three.length>0){
+    html+=`<div class="alert alert-danger"><strong>🔴 ${three.length} student(s) absent 3 consecutive days — immediate follow-up needed</strong><br>`;
+    three.slice(0,4).forEach(s=>{ html+=`<span style="display:inline-block;margin:3px 6px 0 0;font-size:12px;">${s.name} (Class ${s.class}${s.section})</span>`; });
+    if(three.length>4) html+=`<em style="font-size:11px">+${three.length-4} more</em>`;
+    html+=`</div>`;
+  }
+  if(hab.length>0){
+    html+=`<div class="alert alert-warn"><strong>⚠️ ${hab.length} habitual absentee(s) this month</strong><br>`;
+    hab.slice(0,4).forEach(s=>{ html+=`<span style="display:inline-block;margin:3px 6px 0 0;font-size:12px;">${s.name} — ${s.pct}%</span>`; });
+    html+=`</div>`;
+  }
+
+  // Level breakdown
+  html+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">`;
+  LEVELS.forEach(level=>{
+    const ld=hc.filter(r=>r.level===level);
+    const lp=ld.reduce((a,b)=>a+b.present,0);
+    const lt=ld.reduce((a,b)=>a+b.total,0);
+    const lb=ld.reduce((a,b)=>a+b.boys,0);
+    const lg=ld.reduce((a,b)=>a+b.girls,0);
+    const la=ld.reduce((a,b)=>a+b.absent,0);
+    const lpct=lt?Math.round((lp/lt)*100):0;
+    html+=`<div class="card"><div class="card-hdr" style="background:${LEVEL_COLORS[level]}">${level}</div>
+    <div class="card-body">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <span style="font-size:22px;font-weight:700;font-family:'Cinzel',serif;color:${LEVEL_COLORS[level]}">${lp}/${lt}</span>
+        <span class="badge" style="background:#e8f5ee;color:#1e4d30;align-self:center">${lpct}%</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);">👦 ${lb} boys &nbsp;👧 ${lg} girls &nbsp;❌ ${la} absent</div>
+      <div class="prog-bar" style="margin-top:8px"><div class="prog-fill" style="width:${lpct}%;background:${LEVEL_COLORS[level]}"></div></div>
+    </div></div>`;
+  });
+  html+=`</div>`;
+  document.getElementById('tab-dashboard').innerHTML=html;
+}
+
+function var_red(){ return '#8b1a1a'; }
+
+// ══════════════════════════════════════════════════════════
+// ATTENDANCE
+// ══════════════════════════════════════════════════════════
+function renderAttendance(){
+  const key=ckey(selClass,selSection);
+  const sts=APP.students[key]||[];
+  ensureRecord(selDate,key);
+  const recMap={};
+  (APP.records[selDate][key]||[]).forEach(r=>recMap[r.studentId]=r);
+
+  const pres=sts.filter(s=>recMap[s.id]?.status==='present').length;
+  const abs=sts.filter(s=>recMap[s.id]?.status==='absent').length;
+  const lv=sts.filter(s=>recMap[s.id]?.status==='leave').length;
+
+  let html=`<div class="filters">
+    <div class="fg"><label>Date</label><input type="date" value="${selDate}" max="${todayStr()}" onchange="selDate=this.value;render()"/></div>
+    <div class="fg"><label>Level</label>
+      <select onchange="selLevel=this.value;selClass=LEVEL_CLASSES[selLevel][0];render()">
+        ${LEVELS.map(l=>`<option ${l===selLevel?'selected':''}>${l}</option>`).join('')}
+      </select>
+    </div>
+    <div class="fg"><label>Class</label>
+      <select onchange="selClass=this.value;render()">
+        ${(LEVEL_CLASSES[selLevel]||[]).map(c=>`<option value="${c}" ${c===selClass?'selected':''}>Class ${c}</option>`).join('')}
+      </select>
+    </div>
+    <div class="fg"><label>Section</label>
+      <select onchange="selSection=this.value;render()">
+        ${APP.sections.map(s=>`<option ${s===selSection?'selected':''}>Section ${s}</option>`).join('')}
+      </select>
+    </div>
+    <button class="btn btn-green" onclick="markAllPresent('${key}')">✅ All Present</button>
+    <button class="btn btn-ghost" onclick="saveState();showAutosaveBadge('💾 Saved!')">💾 Save</button>
+  </div>
+  <div class="sbar">
+    <div class="sbar-item" style="border-top:3px solid #1a6b2a"><div class="sbar-val" style="color:#1a6b2a">${pres}</div><div class="sbar-lbl">Present</div></div>
+    <div class="sbar-item" style="border-top:3px solid #8b1a1a"><div class="sbar-val" style="color:#8b1a1a">${abs}</div><div class="sbar-lbl">Absent</div></div>
+    <div class="sbar-item" style="border-top:3px solid #7a4f00"><div class="sbar-val" style="color:#7a4f00">${lv}</div><div class="sbar-lbl">On Leave</div></div>
+    <div class="sbar-item" style="border-top:3px solid #1e4d30"><div class="sbar-val" style="color:#1e4d30">${sts.length}</div><div class="sbar-lbl">Total</div></div>
+  </div>`;
+
+  html+=`<div class="card"><div class="card-hdr" style="background:${LEVEL_COLORS[selLevel]}">
+    Class ${selClass} — Section ${selSection} (${selLevel}) | ${fmtDate(selDate)}
+    <span style="font-size:11px;opacity:0.8">${sts.length} students</span>
+  </div>`;
+
+  if(sts.length===0){
+    html+=`<div style="padding:30px;text-align:center;color:var(--muted)">No students found. Add students in the Students tab.</div>`;
+  } else {
+    sts.forEach(s=>{
+      const status=recMap[s.id]?.status||'present';
+      html+=`<div class="s-row" id="srow-${s.id}">
+        <div class="avatar" style="background:${s.gender==='Boy'?'#dbeafe':'#fce7f3'}">${s.gender==='Boy'?'👦':'👧'}</div>
+        <div><div class="s-name">${s.name}</div><div class="s-meta">${s.father?s.father+' • ':''}${s.mobile||'No phone'}</div></div>
+        <div class="s-btns">
+          <button class="att-btn ${status==='present'?'ap':''}" onclick="setAttStatus(${s.id},'present','${key}')">✅ P</button>
+          <button class="att-btn ${status==='absent'?'aa':''}" onclick="setAttStatus(${s.id},'absent','${key}')">❌ A</button>
+          <button class="att-btn ${status==='leave'?'al':''}" onclick="openLeaveModal(${JSON.stringify({id:s.id,name:s.name,class:s.class,section:s.section}).replace(/"/g,'&quot;')},'${key}')">📋 L</button>
+        </div>
+      </div>`;
+    });
+  }
+  html+=`</div>`;
+  document.getElementById('tab-attendance').innerHTML=html;
+}
+
+function setAttStatus(sid,status,key){
+  ensureRecord(selDate,key);
+  APP.records[selDate][key]=APP.records[selDate][key].map(r=>r.studentId===sid?{...r,status}:r);
+  render();
+}
+
+function markAllPresent(key){
+  ensureRecord(selDate,key);
+  APP.records[selDate][key]=APP.records[selDate][key].map(r=>({...r,status:'present'}));
+  render();
+}
+
+// ══════════════════════════════════════════════════════════
+// HEADCOUNT
+// ══════════════════════════════════════════════════════════
+function renderHeadcount(){
+  let html=`<div class="filters">
+    <div class="fg"><label>Date</label><input type="date" value="${selDate}" max="${todayStr()}" onchange="selDate=this.value;render()"/></div>
+    <button class="btn btn-green" onclick="exportHeadcountExcel()">📊 Export Excel</button>
+  </div>`;
+
+  LEVELS.forEach(level=>{
+    const data=headcountForDate(selDate).filter(r=>r.level===level);
+    if(data.length===0) return;
+    const lt=data.reduce((a,b)=>({total:a.total+b.total,boys:a.boys+b.boys,girls:a.girls+b.girls,present:a.present+b.present,onLeave:a.onLeave+b.onLeave,absent:a.absent+b.absent}),{total:0,boys:0,girls:0,present:0,onLeave:0,absent:0});
+    html+=`<div class="card" style="margin-bottom:16px">
+      <div class="card-hdr" style="background:${LEVEL_COLORS[level]}">${level}
+        <span style="font-size:11px;opacity:0.8">${lt.present}/${lt.total} present</span>
+      </div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Class</th><th>Section</th><th>Total</th><th>👦 Boys</th><th>👧 Girls</th><th>✅ Present</th><th>📋 On Leave</th><th>❌ Absent</th><th>%</th></tr></thead>
+        <tbody>`;
+    data.forEach(r=>{
+      const pct=r.total?Math.round((r.present/r.total)*100):0;
+      const bc=pct>=85?'#d4edda':pct>=70?'#fff3cd':'#f8d7da';
+      const tc=pct>=85?'#1a6b2a':pct>=70?'#7a5a00':'#8b1a1a';
+      html+=`<tr><td><strong>Class ${r.cls}</strong></td><td>Sec ${r.sec}</td><td>${r.total}</td>
+        <td style="color:#0f2a52">👦 ${r.boys}</td><td style="color:#5a0a4a">👧 ${r.girls}</td>
+        <td style="color:#1a6b2a;font-weight:700">${r.present}</td>
+        <td style="color:#7a4f00">${r.onLeave}</td>
+        <td style="color:#8b1a1a">${r.absent}</td>
+        <td><span class="badge" style="background:${bc};color:${tc}">${pct}%</span></td></tr>`;
+    });
+    html+=`<tr style="background:#f5f0e8;font-weight:700"><td colspan="2">TOTAL</td><td>${lt.total}</td><td>👦 ${lt.boys}</td><td>👧 ${lt.girls}</td><td style="color:#1a6b2a">${lt.present}</td><td style="color:#7a4f00">${lt.onLeave}</td><td style="color:#8b1a1a">${lt.absent}</td><td><span class="badge" style="background:#d4edda;color:#1a6b2a">${lt.total?Math.round((lt.present/lt.total)*100):0}%</span></td></tr>`;
+    html+=`</tbody></table></div></div>`;
+  });
+  document.getElementById('tab-headcount').innerHTML=html;
+}
+
+function exportHeadcountExcel(){
+  if(typeof XLSX==='undefined'){ alert('Excel library not loaded. Please ensure you have internet connection.'); return; }
+  const wb=XLSX.utils.book_new();
+  const hc=headcountForDate(selDate);
+  const wsData=[['School Attendance Headcount Report'],['Date: '+fmtDate(selDate)],[''],
+    ['Level','Class','Section','Total Students','Boys Present','Girls Present','Total Present','On Leave','Absent','% Present']
+  ];
+  LEVELS.forEach(level=>{
+    hc.filter(r=>r.level===level).forEach(r=>{
+      const pct=r.total?Math.round((r.present/r.total)*100):0;
+      wsData.push([level,'Class '+r.cls,'Section '+r.sec,r.total,r.boys,r.girls,r.present,r.onLeave,r.absent,pct+'%']);
+    });
+    const ld=hc.filter(r=>r.level===level);
+    const lt=ld.reduce((a,b)=>({total:a.total+b.total,boys:a.boys+b.boys,girls:a.girls+b.girls,present:a.present+b.present,onLeave:a.onLeave+b.onLeave,absent:a.absent+b.absent}),{total:0,boys:0,girls:0,present:0,onLeave:0,absent:0});
+    wsData.push([level+' TOTAL','','',lt.total,lt.boys,lt.girls,lt.present,lt.onLeave,lt.absent,lt.total?Math.round((lt.present/lt.total)*100)+'%':'0%']);
+    wsData.push([]);
+  });
+  const ws=XLSX.utils.aoa_to_sheet(wsData);
+  XLSX.utils.book_append_sheet(wb,ws,'Headcount '+selDate);
+  XLSX.writeFile(wb,'Headcount_'+selDate+'.xlsx');
+}
+
+// ══════════════════════════════════════════════════════════
+// STUDENTS MANAGEMENT
+// ══════════════════════════════════════════════════════════
+function renderStudents(){
+  let html=`<div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center;">
+    <div style="font-family:'Cinzel',serif;font-size:16px;color:var(--g1);">Student Bio-Data</div>
+    <button class="btn btn-green btn-sm" onclick="openAddStudent()">+ Add Student</button>
+    <button class="btn btn-blue btn-sm" onclick="openSections()">🗂️ Manage Sections</button>
+    <div class="fg" style="margin-left:auto"><label>Filter Level</label>
+      <select onchange="selLevel=this.value;selClass=LEVEL_CLASSES[selLevel][0];render()">
+        <option value="">All Levels</option>
+        ${LEVELS.map(l=>`<option ${l===selLevel?'selected':''}>${l}</option>`).join('')}
+      </select>
+    </div>
+    <div class="fg"><label>Filter Class</label>
+      <select onchange="selClass=this.value;render()">
+        <option value="">All Classes</option>
+        ${(LEVEL_CLASSES[selLevel]||[]).map(c=>`<option value="${c}" ${c===selClass?'selected':''}>Class ${c}</option>`).join('')}
+      </select>
+    </div>
+    <div class="fg"><label>Section</label>
+      <select onchange="selSection=this.value;render()">
+        <option value="">All</option>
+        ${APP.sections.map(s=>`<option ${s===selSection?'selected':''}>Section ${s}</option>`).join('')}
+      </select>
+    </div>
+  </div>`;
+
+  LEVELS.forEach(level=>{
+    if(selLevel&&selLevel!==level) return;
+    LEVEL_CLASSES[level].forEach(cls=>{
+      if(selClass&&selClass!==cls) return;
+      APP.sections.forEach(sec=>{
+        if(selSection&&selSection!==sec) return;
+        const key=ckey(cls,sec);
+        const sts=APP.students[key]||[];
+        if(sts.length===0) return;
+        html+=`<div class="card" style="margin-bottom:14px">
+          <div class="card-hdr" style="background:${LEVEL_COLORS[level]}">
+            Class ${cls} — Section ${sec} (${level})
+            <span style="font-size:11px;opacity:0.8">${sts.length} students | 👦 ${sts.filter(s=>s.gender==='Boy').length} | 👧 ${sts.filter(s=>s.gender==='Girl').length}</span>
+          </div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>#</th><th>Name</th><th>Gender</th><th>Father</th><th>Mobile</th><th>Address</th><th>Actions</th></tr></thead>
+            <tbody>`;
+        sts.forEach((s,i)=>{
+          html+=`<tr id="srow-${s.id}">
+            <td>${i+1}</td>
+            <td><strong>${s.name}</strong></td>
+            <td>${s.gender==='Boy'?'👦':'👧'} ${s.gender}</td>
+            <td>${s.father||'—'}</td>
+            <td>${s.mobile?'📞 '+s.mobile:'—'}</td>
+            <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.address||'—'}</td>
+            <td><div style="display:flex;gap:4px;">
+              <button class="btn btn-ghost btn-sm" onclick="openEditStudent(${s.id})">✏️</button>
+              <button class="btn btn-sm" style="background:#f8d7da;color:#8b1a1a" onclick="deleteStudent(${s.id},'${key}')">🗑️</button>
+            </div></td>
+          </tr>`;
+        });
+        html+=`</tbody></table></div></div>`;
+      });
+    });
+  });
+  document.getElementById('tab-students').innerHTML=html;
+}
+
+let nextStudentId=(()=>{ let m=1; Object.values(APP.students).forEach(arr=>arr.forEach(s=>{ if(s.id>=m) m=s.id+1; })); return m; })();
+
+function openAddStudent(){
+  studentEditId=null;
+  document.getElementById('studentModalTitle').textContent='➕ Add New Student';
+  document.getElementById('sName').value='';
+  document.getElementById('sGender').value='Boy';
+  document.getElementById('sLevel').value=selLevel||'Primary';
+  updateClassOpts();
+  document.getElementById('sFather').value='';
+  document.getElementById('sMobile').value='';
+  document.getElementById('sAddress').value='';
+  document.getElementById('modalStudent').style.display='flex';
+}
+
+function openEditStudent(id){
+  const s=allStudents().find(x=>x.id===id);
+  if(!s) return;
+  studentEditId=id;
+  document.getElementById('studentModalTitle').textContent='✏️ Edit Student';
+  document.getElementById('sName').value=s.name;
+  document.getElementById('sGender').value=s.gender;
+  document.getElementById('sLevel').value=s.level;
+  updateClassOpts();
+  setTimeout(()=>{
+    document.getElementById('sClass').value=s.class;
+    document.getElementById('sSection').value=s.section;
+  },50);
+  document.getElementById('sFather').value=s.father||'';
+  document.getElementById('sMobile').value=s.mobile||'';
+  document.getElementById('sAddress').value=s.address||'';
+  document.getElementById('modalStudent').style.display='flex';
+}
+
+function updateClassOpts(){
+  const level=document.getElementById('sLevel').value;
+  const clsEl=document.getElementById('sClass');
+  clsEl.innerHTML=(LEVEL_CLASSES[level]||[]).map(c=>`<option value="${c}">Class ${c}</option>`).join('');
+  const secEl=document.getElementById('sSection');
+  secEl.innerHTML=APP.sections.map(s=>`<option>${s}</option>`).join('');
+}
+
+function saveStudent(){
+  const name=document.getElementById('sName').value.trim();
+  if(!name){ alert('Name is required'); return; }
+  const gender=document.getElementById('sGender').value;
+  const level=document.getElementById('sLevel').value;
+  const cls=document.getElementById('sClass').value;
+  const sec=document.getElementById('sSection').value;
+  const father=document.getElementById('sFather').value.trim();
+  const mobile=document.getElementById('sMobile').value.trim();
+  const address=document.getElementById('sAddress').value.trim();
+  const key=ckey(cls,sec);
+  if(!APP.students[key]) APP.students[key]=[];
+
+  if(studentEditId){
+    // Edit: find and update
+    let found=false;
+    Object.keys(APP.students).forEach(k=>{
+      const idx=APP.students[k].findIndex(s=>s.id===studentEditId);
+      if(idx>=0){
+        const old=APP.students[k][idx];
+        APP.students[k].splice(idx,1);
+        const updated={...old,name,gender,level,class:cls,section:sec,father,mobile,address};
+        if(!APP.students[key]) APP.students[key]=[];
+        APP.students[key].push(updated);
+        found=true;
+      }
+    });
+  } else {
+    APP.students[key].push({id:nextStudentId++,name,gender,level,class:cls,section:sec,father,mobile,address});
+  }
+  saveState();
+  closeModal('modalStudent');
+  render();
+}
+
+function deleteStudent(id,key){
+  showConfirm('🗑️ Delete Student','This will permanently remove this student and all their records. Are you sure?',()=>{
+    APP.students[key]=(APP.students[key]||[]).filter(s=>s.id!==id);
+    Object.keys(APP.records).forEach(d=>{
+      if(APP.records[d][key]) APP.records[d][key]=APP.records[d][key].filter(r=>r.studentId!==id);
+    });
+    saveState(); render();
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+// SECTIONS MANAGEMENT
+// ══════════════════════════════════════════════════════════
+function openSections(){
+  renderSectionModal();
+  document.getElementById('modalSection').style.display='flex';
+}
+
+function renderSectionModal(){
+  document.getElementById('sectionModalBody').innerHTML=`
+    <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Current sections:</p>
+    <div>${APP.sections.map(s=>`<span class="sec-pill">${s} <button onclick="removeSection('${s}')">×</button></span>`).join('')}</div>`;
+}
+
+function addSection(){
+  const v=document.getElementById('newSectionName').value.trim().toUpperCase();
+  if(!v){ alert('Enter a section name'); return; }
+  if(APP.sections.includes(v)){ alert('Section already exists'); return; }
+  APP.sections.push(v);
+  saveState(); renderSectionModal();
+  document.getElementById('newSectionName').value='';
+}
+
+function removeSection(sec){
+  showConfirm('Remove Section','Remove Section '+sec+'? Students in this section will remain but section will be hidden.',()=>{
+    APP.sections=APP.sections.filter(s=>s!==sec);
+    saveState(); renderSectionModal();
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+// REPORTS (weekly / fortnightly / monthly)
+// ══════════════════════════════════════════════════════════
+function renderReports(){
+  const periodDays={'weekly':7,'fortnightly':14,'monthly':30};
+  const days=periodDays[reportPeriod]||7;
+  const dates=getSortedDates(days);
+
+  let html=`<div class="period-tabs">
+    ${['weekly','fortnightly','monthly'].map(p=>`<button class="period-tab ${reportPeriod===p?'active':''}" onclick="reportPeriod='${p}';render()">${p.charAt(0).toUpperCase()+p.slice(1)}</button>`).join('')}
+  </div>
+  <div style="font-size:11px;color:var(--muted);margin-bottom:14px;">Showing last ${days} days: ${fmtDate(dates[0]||todayStr())} → ${fmtDate(dates[dates.length-1]||todayStr())}</div>`;
+
+  // Attendance trend table per level
+  LEVELS.forEach(level=>{
+    html+=`<div class="card" style="margin-bottom:16px">
+      <div class="card-hdr" style="background:${LEVEL_COLORS[level]}">${level} — ${reportPeriod.charAt(0).toUpperCase()+reportPeriod.slice(1)} Report
+        <button class="btn btn-gold btn-sm" onclick="exportReportExcel('${level}','${reportPeriod}',${days})">📊 Export</button>
+      </div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Class</th><th>Section</th><th>Total</th>`;
+    dates.forEach(d=>{ html+=`<th style="min-width:60px">${d.slice(5)}</th>`; });
+    html+=`<th>Avg %</th></tr></thead><tbody>`;
+
+    LEVEL_CLASSES[level].forEach(cls=>{
+      APP.sections.forEach(sec=>{
+        const key=ckey(cls,sec);
+        const sts=APP.students[key]||[];
+        if(sts.length===0) return;
+        html+=`<tr><td><strong>Cl ${cls}</strong></td><td>${sec}</td><td>${sts.length}</td>`;
+        let totalPct=0;
+        dates.forEach(d=>{
+          const recs=(APP.records[d]&&APP.records[d][key])||[];
+          const pres=recs.filter(r=>r.status==='present').length;
+          const pct=sts.length?Math.round((pres/sts.length)*100):0;
+          totalPct+=pct;
+          const bc=pct>=85?'#d4edda':pct>=70?'#fff3cd':'#f8d7da';
+          html+=`<td><span class="badge" style="background:${bc};color:#333;font-size:9px">${pct}%</span></td>`;
+        });
+        const avg=dates.length?Math.round(totalPct/dates.length):0;
+        const abc=avg>=85?'#d4edda':avg>=70?'#fff3cd':'#f8d7da';
+        html+=`<td><span class="badge" style="background:${abc};color:#333;font-weight:700">${avg}%</span></td></tr>`;
+      });
+    });
+    html+=`</tbody></table></div></div>`;
+  });
+
+  // Monthly leave and absent summary
+  html+=`<div class="card"><div class="card-hdr" style="background:#1e4d30">📋 Monthly Updated Summary
+    <button class="btn btn-gold btn-sm" onclick="exportMonthlyExcel()">📊 Export All</button>
+  </div><div class="card-body">`;
+  const months=[...new Set(Object.keys(APP.records).map(d=>d.slice(0,7)))].sort().reverse().slice(0,3);
+  months.forEach(month=>{
+    const mDates=Object.keys(APP.records).filter(d=>d.startsWith(month)).sort();
+    html+=`<div style="margin-bottom:14px"><strong style="font-size:13px">📅 ${month}</strong>`;
+    LEVELS.forEach(level=>{
+      let lTotal=0,lPresent=0;
+      LEVEL_CLASSES[level].forEach(cls=>{
+        APP.sections.forEach(sec=>{
+          const key=ckey(cls,sec);
+          const sts=APP.students[key]||[];
+          mDates.forEach(d=>{
+            const recs=(APP.records[d]&&APP.records[d][key])||[];
+            lTotal+=sts.length;
+            lPresent+=recs.filter(r=>r.status==='present').length;
+          });
+        });
+      });
+      const pct=lTotal?Math.round((lPresent/lTotal)*100):0;
+      html+=`<span class="tag" style="background:${LEVEL_COLORS[level]}22;color:${LEVEL_COLORS[level]};border:1px solid ${LEVEL_COLORS[level]}44">${level}: ${pct}%</span>`;
+    });
+    html+=`</div>`;
+  });
+  html+=`</div></div>`;
+  document.getElementById('tab-reports').innerHTML=html;
+}
+
+function exportReportExcel(level,period,days){
+  if(typeof XLSX==='undefined'){ alert('Excel library not loaded.'); return; }
+  const dates=getSortedDates(days);
+  const wb=XLSX.utils.book_new();
+  const wsData=[[`${level} ${period} Attendance Report`],['Period: '+fmtDate(dates[0])+' to '+fmtDate(dates[dates.length-1])],[''],
+    ['Class','Section','Total',...dates,'Average %']];
+  LEVEL_CLASSES[level].forEach(cls=>{
+    APP.sections.forEach(sec=>{
+      const key=ckey(cls,sec);
+      const sts=APP.students[key]||[];
+      if(!sts.length) return;
+      let totalPct=0;
+      const row=['Class '+cls,sec,sts.length];
+      dates.forEach(d=>{
+        const recs=(APP.records[d]&&APP.records[d][key])||[];
+        const pct=sts.length?Math.round((recs.filter(r=>r.status==='present').length/sts.length)*100):0;
+        totalPct+=pct; row.push(pct+'%');
+      });
+      row.push(dates.length?Math.round(totalPct/dates.length)+'%':'0%');
+      wsData.push(row);
+    });
+  });
+  const ws=XLSX.utils.aoa_to_sheet(wsData);
+  XLSX.utils.book_append_sheet(wb,ws,level);
+  XLSX.writeFile(wb,`Report_${level}_${period}_${todayStr()}.xlsx`);
+}
+
+function exportMonthlyExcel(){
+  if(typeof XLSX==='undefined'){ alert('Excel library not loaded.'); return; }
+  const wb=XLSX.utils.book_new();
+  const months=[...new Set(Object.keys(APP.records).map(d=>d.slice(0,7)))].sort().reverse();
+  months.slice(0,6).forEach(month=>{
+    const mDates=Object.keys(APP.records).filter(d=>d.startsWith(month)).sort();
+    const wsData=[['Monthly Attendance Report — '+month],[''],
+      ['Level','Class','Section','Total Students','Days Counted','Total Present','Total Absent','Avg %']];
+    LEVELS.forEach(level=>{
+      LEVEL_CLASSES[level].forEach(cls=>{
+        APP.sections.forEach(sec=>{
+          const key=ckey(cls,sec);
+          const sts=APP.students[key]||[];
+          if(!sts.length) return;
+          let tp=0,ta=0;
+          mDates.forEach(d=>{
+            const recs=(APP.records[d]&&APP.records[d][key])||[];
+            tp+=recs.filter(r=>r.status==='present').length;
+            ta+=recs.filter(r=>r.status!=='present').length;
+          });
+          const tot=sts.length*mDates.length;
+          wsData.push([level,'Class '+cls,sec,sts.length,mDates.length,tp,ta,tot?Math.round((tp/tot)*100)+'%':'0%']);
+        });
+      });
+    });
+    const ws=XLSX.utils.aoa_to_sheet(wsData);
+    XLSX.utils.book_append_sheet(wb,ws,month);
+  });
+  XLSX.writeFile(wb,'Monthly_Reports_'+todayStr()+'.xlsx');
+}
+
+// ══════════════════════════════════════════════════════════
+// HABITUAL ABSENTEES
+// ══════════════════════════════════════════════════════════
+function renderHabitual(){
+  const hab=habitualAbsenteesList(15);
+  let html=`<div class="alert alert-warn">⚠️ Students with <strong>30%+</strong> absence (including leave) in the last 15 school days are flagged.</div>
+  <div class="card"><div class="card-hdr" style="background:#7a4f00">⚠️ Habitual Absentees — ${hab.length} students</div>`;
+  if(!hab.length){
+    html+=`<div style="padding:30px;text-align:center;color:var(--muted)">✅ No habitual absentees found.</div>`;
+  } else {
+    html+=`<div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Gender</th><th>Class</th><th>Section</th><th>Level</th><th>Father</th><th>Mobile</th><th>Days Absent</th><th>%</th></tr></thead><tbody>`;
+    hab.forEach(s=>{
+      const bc=s.pct>=50?'#f8d7da':'#fff3cd';
+      const tc=s.pct>=50?'#8b1a1a':'#7a4f00';
+      html+=`<tr><td><strong>${s.name}</strong></td><td>${s.gender==='Boy'?'👦':'👧'}</td>
+        <td>Class ${s.class}</td><td>${s.section}</td><td>${s.level}</td>
+        <td>${s.father||'—'}</td><td>${s.mobile||'—'}</td>
+        <td style="color:#8b1a1a">${s.absentCount}/${s.total}</td>
+        <td><span class="badge" style="background:${bc};color:${tc}">${s.pct}%</span></td></tr>`;
+    });
+    html+=`</tbody></table></div>`;
+  }
+  html+=`</div>`;
+  document.getElementById('tab-habitual').innerHTML=html;
+}
+
+// ══════════════════════════════════════════════════════════
+// 3-DAY ALERT
+// ══════════════════════════════════════════════════════════
+function renderThreeDay(){
+  const three=threeDayAbsentList();
+  let html=`<div class="alert alert-danger">🔴 Students absent on the <strong>last 3 consecutive days</strong> — immediate parent contact recommended.</div>
+  <div class="card"><div class="card-hdr" style="background:#8b1a1a">🔴 3-Day Consecutive Absentees — ${three.length} students</div>`;
+  if(!three.length){
+    html+=`<div style="padding:30px;text-align:center;color:var(--muted)">✅ No students absent for 3 consecutive days.</div>`;
+  } else {
+    html+=`<div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Gender</th><th>Class</th><th>Sec</th><th>Level</th><th>Father</th><th>📞 Mobile</th><th>Status</th></tr></thead><tbody>`;
+    three.forEach(s=>{
+      html+=`<tr><td><strong>${s.name}</strong></td><td>${s.gender==='Boy'?'👦':'👧'}</td>
+        <td>Class ${s.class}</td><td>${s.section}</td><td>${s.level}</td>
+        <td>${s.father||'—'}</td>
+        <td>${s.mobile?`<a href="tel:${s.mobile}" style="color:var(--blue)">📞 ${s.mobile}</a>`:'—'}</td>
+        <td><span class="badge" style="background:#f8d7da;color:#8b1a1a">3 Days ⛔</span></td></tr>`;
+    });
+    html+=`</tbody></table></div>`;
+  }
+  html+=`</div>`;
+  document.getElementById('tab-threeday').innerHTML=html;
+}
+
+// ══════════════════════════════════════════════════════════
+// LEAVES
+// ══════════════════════════════════════════════════════════
+function renderLeaves(){
+  const leaves=monthlyLeavesList();
+  let html=`<div class="alert alert-info">📋 Monthly leave summary. Students on leave are counted as absent in attendance percentages.</div>`;
+  if(!leaves.length){
+    html+=`<div class="card"><div style="padding:30px;text-align:center;color:var(--muted)">No leave records. Mark students as "On Leave (L)" in the attendance tab.</div></div>`;
+  } else {
+    const byMonth={};
+    leaves.forEach(r=>{ if(!byMonth[r.month]) byMonth[r.month]=[]; byMonth[r.month].push(r); });
+    Object.keys(byMonth).sort().reverse().forEach(month=>{
+      html+=`<div class="card" style="margin-bottom:14px">
+        <div class="card-hdr" style="background:#0f2a52">📋 ${month} — ${byMonth[month].reduce((a,b)=>a+b.count,0)} total leaves</div>
+        <div class="tbl-wrap"><table><thead><tr><th>Class</th><th>Section</th><th>Leave Count</th><th>Students</th></tr></thead><tbody>`;
+      byMonth[month].forEach(r=>{
+        const [cls,sec]=r.key.split('__');
+        html+=`<tr><td>Class ${cls}</td><td>Section ${sec}</td><td><span class="badge" style="background:#e8f0ff;color:#0f2a52">${r.count}</span></td>
+          <td>${r.studs.map(s=>`<span class="tag" style="background:#e8f0ff;color:#0f2a52">${s.gender==='Boy'?'👦':'👧'} ${s.name}</span>`).join('')}</td></tr>`;
+      });
+      html+=`</tbody></table></div></div>`;
+    });
+  }
+  document.getElementById('tab-leaves').innerHTML=html;
+}
+
+// ══════════════════════════════════════════════════════════
+// ARCHIVE
+// ══════════════════════════════════════════════════════════
+function renderArchive(){
+  const allDates=Object.keys(APP.records).sort().reverse();
+  let html=`<div style="font-family:'Cinzel',serif;font-size:16px;color:var(--g1);margin-bottom:14px">🗄️ Archive — Past Attendance Records</div>
+  <div class="filters" style="margin-bottom:14px">
+    <div class="fg"><label>Jump to Date</label><input type="date" id="archiveJump" value="${selDate}" onchange="selDate=this.value;renderArchiveDetail()"/></div>
+    <button class="btn btn-green" onclick="renderArchiveDetail()">🔍 View</button>
+  </div>
+  <div id="archiveDetail"></div>
+  <div class="card"><div class="card-hdr" style="background:#1e4d30">📅 All Recorded Dates (${allDates.length})</div>`;
+  allDates.slice(0,60).forEach(d=>{
+    const hc=headcountForDate(d);
+    const tot=hc.reduce((a,b)=>a+b.total,0);
+    const pres=hc.reduce((a,b)=>a+b.present,0);
+    const pct=tot?Math.round((pres/tot)*100):0;
+    const bc=pct>=85?'#d4edda':pct>=70?'#fff3cd':'#f8d7da';
+    html+=`<div class="archive-item" onclick="selDate='${d}';document.getElementById('archiveJump').value='${d}';renderArchiveDetail()">
+      <div style="flex:1"><strong>${fmtDate(d)}</strong> <span style="font-size:11px;color:var(--muted)">${new Date(d).toLocaleDateString('en-PK',{weekday:'long'})}</span></div>
+      <span class="badge" style="background:${bc};color:#333">${pct}% present</span>
+      <span style="font-size:11px;color:var(--muted);margin-left:10px">${pres}/${tot}</span>
+    </div>`;
+  });
+  html+=`</div>`;
+  document.getElementById('tab-archive').innerHTML=html;
+}
+
+function renderArchiveDetail(){
+  const d=document.getElementById('archiveJump')?.value||selDate;
+  selDate=d;
+  const hc=headcountForDate(d);
+  if(!hc.length){ document.getElementById('archiveDetail').innerHTML=`<div class="alert alert-info">No data for this date.</div>`; return; }
+  let html=`<div class="card" style="margin-bottom:14px"><div class="card-hdr" style="background:#1e4d30">
+    Attendance Summary — ${fmtDate(d)}
+    <button class="btn btn-gold btn-sm" onclick="selDate='${d}';exportHeadcountExcel()">📊 Export</button>
+  </div><div class="tbl-wrap"><table>
+    <thead><tr><th>Level</th><th>Class</th><th>Sec</th><th>Total</th><th>Present</th><th>Absent</th><th>%</th></tr></thead><tbody>`;
+  hc.forEach(r=>{
+    const pct=r.total?Math.round((r.present/r.total)*100):0;
+    const bc=pct>=85?'#d4edda':pct>=70?'#fff3cd':'#f8d7da';
+    html+=`<tr><td>${r.level}</td><td>Cl ${r.cls}</td><td>${r.sec}</td><td>${r.total}</td>
+      <td style="color:#1a6b2a">${r.present}</td><td style="color:#8b1a1a">${r.absent}</td>
+      <td><span class="badge" style="background:${bc};color:#333">${pct}%</span></td></tr>`;
+  });
+  html+=`</tbody></table></div></div>`;
+  document.getElementById('archiveDetail').innerHTML=html;
+}
+
+// ══════════════════════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════════════════════
+function renderSettings(){
+  let html=`<div style="font-family:'Cinzel',serif;font-size:16px;color:var(--g1);margin-bottom:18px">⚙️ Settings & Configuration</div>`;
+
+  // School name
+  html+=`<div class="card" style="margin-bottom:14px"><div class="card-hdr" style="background:#1e4d30">🏫 School Information</div>
+    <div class="card-body">
+      <label class="modal-label">School Name</label>
+      <input class="modal-input" id="schoolNameInput" value="${APP.schoolName}" style="max-width:300px"/>
+      <button class="btn btn-green btn-sm" style="margin-top:8px" onclick="APP.schoolName=document.getElementById('schoolNameInput').value;saveState();render()">Save</button>
+    </div></div>`;
+
+  // User management
+  html+=`<div class="card" style="margin-bottom:14px"><div class="card-hdr" style="background:#0f2a52">🔐 User Management</div>
+    <div class="card-body">
+      <table><thead><tr><th>Username</th><th>Role</th><th>Action</th></tr></thead><tbody>`;
+  APP.users.forEach((u,i)=>{
+    html+=`<tr><td><strong>${u.username}</strong></td><td><span class="badge" style="background:#e8f0ff;color:#0f2a52">${u.role}</span></td>
+      <td><button class="btn btn-sm" style="background:#f8d7da;color:#8b1a1a" onclick="deleteUser(${i})">🗑️ Remove</button></td></tr>`;
+  });
+  html+=`</tbody></table>
+    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+      <input class="modal-input" id="newUname" placeholder="Username" style="flex:1;min-width:100px;margin:0"/>
+      <input class="modal-input" type="password" id="newUpass" placeholder="Password" style="flex:1;min-width:100px;margin:0"/>
+      <select class="modal-input" id="newUrole" style="margin:0"><option value="staff">Staff</option><option value="admin">Admin</option></select>
+      <button class="btn btn-blue" onclick="addUser()">+ Add User</button>
+    </div>
+    </div></div>`;
+
+  // Email backup note
+  html+=`<div class="card" style="margin-bottom:14px"><div class="card-hdr" style="background:#5a1a6b">📧 Data Backup</div>
+    <div class="card-body">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Data is automatically saved to your device every 30 seconds. For cloud backup to Google Drive or email, export Excel reports regularly and save to your Google Drive folder.</p>
+      <label class="modal-label">Your Backup Email (for reference)</label>
+      <input class="modal-input" id="emailInput" value="${APP.emailBackup}" placeholder="your@email.com" style="max-width:300px"/>
+      <button class="btn btn-green btn-sm" style="margin-top:8px" onclick="APP.emailBackup=document.getElementById('emailInput').value;saveState();alert('Email saved for reference!')">Save Email</button>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-gold" onclick="exportAllDataExcel()">📊 Export All Data to Excel</button>
+        <button class="btn btn-blue" onclick="exportJSON()">💾 Download Full Backup (JSON)</button>
+        <label class="btn btn-ghost" style="cursor:pointer">📂 Restore Backup <input type="file" accept=".json" style="display:none" onchange="importJSON(event)"/></label>
+      </div>
+    </div></div>`;
+
+  // Change password
+  html+=`<div class="card"><div class="card-hdr" style="background:#2d6b44">🔑 Change Your Password</div>
+    <div class="card-body">
+      <input class="modal-input" type="password" id="cpOld" placeholder="Current password" style="max-width:250px"/>
+      <input class="modal-input" type="password" id="cpNew" placeholder="New password" style="max-width:250px;margin-top:6px"/>
+      <button class="btn btn-green btn-sm" style="margin-top:8px" onclick="changePassword()">Change Password</button>
+    </div></div>`;
+
+  document.getElementById('tab-settings').innerHTML=html;
+}
+
+function addUser(){
+  const u=document.getElementById('newUname').value.trim();
+  const p=document.getElementById('newUpass').value;
+  const r=document.getElementById('newUrole').value;
+  if(!u||!p){ alert('Username and password required'); return; }
+  if(APP.users.find(x=>x.username===u)){ alert('Username already exists'); return; }
+  APP.users.push({username:u,password:p,role:r});
+  saveState(); render();
+}
+
+function deleteUser(i){
+  if(APP.users[i].username===currentUser.username){ alert('Cannot delete your own account.'); return; }
+  APP.users.splice(i,1);
+  saveState(); render();
+}
+
+function changePassword(){
+  const old=document.getElementById('cpOld').value;
+  const nw=document.getElementById('cpNew').value;
+  const u=APP.users.find(x=>x.username===currentUser.username);
+  if(!u||u.password!==old){ alert('Current password is incorrect'); return; }
+  if(nw.length<4){ alert('New password must be at least 4 characters'); return; }
+  u.password=nw;
+  saveState(); alert('Password changed successfully!');
+}
+
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(APP,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='SchoolAttendance_Backup_'+todayStr()+'.json'; a.click();
+}
+
+function importJSON(event){
+  const file=event.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(data.version!==2){ alert('Incompatible backup file.'); return; }
+      showConfirm('⚠️ Restore Backup','This will REPLACE all current data with the backup. Are you sure?',()=>{
+        APP=data; saveState(); render(); alert('Backup restored successfully!');
+      });
+    }catch(err){ alert('Invalid backup file.'); }
+  };
+  reader.readAsText(file);
+}
+
+function exportAllDataExcel(){
+  if(typeof XLSX==='undefined'){ alert('Excel library not loaded.'); return; }
+  const wb=XLSX.utils.book_new();
+  // Students sheet
+  const sWsData=[['Student Bio-Data Export'],[''],['ID','Name','Gender','Level','Class','Section','Father','Mobile','Address']];
+  allStudents().forEach(s=>sWsData.push([s.id,s.name,s.gender,s.level,'Class '+s.class,s.section,s.father||'',s.mobile||'',s.address||'']));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sWsData),'Students');
+  // Last 30 days attendance
+  getSortedDates(30).forEach(d=>{
+    const rows=[['Attendance — '+d],['Name','Gender','Class','Section','Level','Status','Leave Note']];
+    allStudents().forEach(s=>{
+      const recs=APP.records[d]&&APP.records[d][s.key];
+      const r=recs&&recs.find(x=>x.studentId===s.id);
+      rows.push([s.name,s.gender,'Class '+s.class,s.section,s.level,r?r.status:'—',r?r.leaveNote||'':'']);
+    });
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),d.replace(/-/g,'').slice(2));
+  });
+  XLSX.writeFile(wb,'AllData_'+todayStr()+'.xlsx');
+}
+
+// ══════════════════════════════════════════════════════════
+// LEAVE MODAL
+// ══════════════════════════════════════════════════════════
+function openLeaveModal(student,key){
+  leaveTarget={student,key};
+  ensureRecord(selDate,key);
+  const r=(APP.records[selDate][key]||[]).find(x=>x.studentId===student.id);
+  document.getElementById('leaveNoteInput').value=r?r.leaveNote||'':'';
+  document.getElementById('leaveStudentInfo').textContent=student.name+' — Class '+student.class+student.section+' | '+fmtDate(selDate);
+  document.getElementById('modalLeave').style.display='flex';
+}
+
+function confirmLeave(){
+  if(!leaveTarget) return;
+  const{student,key}=leaveTarget;
+  const note=document.getElementById('leaveNoteInput').value;
+  ensureRecord(selDate,key);
+  APP.records[selDate][key]=APP.records[selDate][key].map(r=>r.studentId===student.id?{...r,status:'leave',leaveNote:note}:r);
+  closeModal('modalLeave'); leaveTarget=null;
+  render();
+}
+
+// ══════════════════════════════════════════════════════════
+// CONFIRM MODAL
+// ══════════════════════════════════════════════════════════
+function showConfirm(title,msg,cb){
+  confirmCallback=cb;
+  document.getElementById('confirmTitle').textContent=title;
+  document.getElementById('confirmMsg').textContent=msg;
+  document.getElementById('modalConfirm').style.display='flex';
+}
+function confirmOk(){ closeModal('modalConfirm'); if(confirmCallback){ confirmCallback(); confirmCallback=null; } }
+
+// ══════════════════════════════════════════════════════════
+// GENERIC
+// ══════════════════════════════════════════════════════════
+function closeModal(id){ document.getElementById(id).style.display='none'; }
+
+// Close overlays on outside click
+document.addEventListener('click',e=>{
+  ['modalLeave','modalStudent','modalSection','modalConfirm'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el&&e.target===el) closeModal(id);
+  });
+  if(e.target.id!=='globalSearch'&&!document.getElementById('searchResults').contains(e.target)){
+    document.getElementById('searchResults').style.display='none';
+  }
+});
+
+// Enter to login
+document.getElementById('loginUser').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+document.getElementById('loginPass').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+
+// Header date
+document.getElementById('headerDate').textContent='📅 '+new Date().toLocaleDateString('en-PK',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+</script>
+</body>
+</html>
